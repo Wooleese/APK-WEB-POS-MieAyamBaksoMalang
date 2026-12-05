@@ -1,0 +1,11 @@
+/* =========================================================
+   animations.css - animasi halus (pop-in modal & kartu)
+   ========================================================= */
+/* Animasi halus */
+@keyframes popIn {
+    0% { transform: scale(0.95); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop {
+    animation: popIn 0.2s ease-out forwards;
+}

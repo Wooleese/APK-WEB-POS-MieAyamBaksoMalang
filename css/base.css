@@ -1,0 +1,25 @@
+/* =========================================================
+   base.css - gaya dasar: font, warna latar, scrollbar sentuh
+   ========================================================= */
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #faf8f5;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+/* Custom scrollbar untuk kenyamanan layar sentuh */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #f1ede6;
+    border-radius: 8px;
+}
+::-webkit-scrollbar-thumb {
+    background: #d6ccc2;
+    border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #b0a396;
+}
