@@ -52,9 +52,10 @@ function setOwnerReportPeriod(period) {
 }
 
 function selectOwnerSection(sectionKey) {
-    if (!['ringkasan', 'grafik', 'rekap'].includes(sectionKey)) return;
+    if (!['ringkasan', 'grafik', 'rekap', 'akun'].includes(sectionKey)) return;
     state.ownerSelectedSection = sectionKey;
     renderOwnerView();
+    if (sectionKey === 'akun') loadEmployees();   // ambil daftar akun dari server
 }
 
 function openOwnerResetModal() {

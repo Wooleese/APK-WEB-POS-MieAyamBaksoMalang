@@ -85,7 +85,7 @@ function selectTable(tableId) {
 
 function goToTableSelection() {
     if (!getActiveAccountForRole('kasir')) {
-        openRoleSwitchModal('kasir');
+        showToast('Hanya akun Kasir yang dapat memilih meja.', '⛔');
         return;
     }
     state.currentRoleView = 'kasir';

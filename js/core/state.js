@@ -13,8 +13,11 @@ let state = {
         pemilik: null
     },
     pendingTargetRole: null,
-    employeeAccounts: [],
-    selectedNewAccountRole: 'kasir', // 'kasir' | 'dapur' | 'pemilik'
+    employees: [],              // daftar akun karyawan (khusus pemilik)
+    accountsLoading: false,
+    accountsError: '',
+    accountsBusy: false,
+    pendingAccountId: null,
     currentRoleView: 'kasir', // 'kasir' | 'dapur' | 'pemilik'
     currentKasirStep: 'login', // 'login' | 'tables' | 'pos' | 'receipt'
     selectedTableId: null,

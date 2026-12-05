@@ -62,7 +62,7 @@ async function refreshAll() {
 }
 
 async function fetchMyAccount(uid) {
-    const { data, error } = await sb.from('profiles').select('id,name,role').eq('id', uid).single();
+    const { data, error } = await sb.from('profiles').select('id,name,username,role').eq('id', uid).single();
     return error ? null : data;
 }
 

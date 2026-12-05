@@ -28,7 +28,7 @@ function renderOwnerView() {
     }
 
     // Update style 3 bilah di samping kiri (harus ditekan dulu baru munculkan hasil)
-    ['ringkasan', 'grafik', 'rekap'].forEach(key => {
+    ['ringkasan', 'grafik', 'rekap', 'akun'].forEach(key => {
         const navBtn = document.getElementById(`owner-nav-${key}`);
         const arrowEl = document.getElementById(`owner-arrow-${key}`);
         if (!navBtn) return;
@@ -53,15 +53,24 @@ function renderOwnerView() {
     const panelRingkasan = document.getElementById('owner-panel-ringkasan');
     const panelGrafik = document.getElementById('owner-panel-grafik');
     const panelRekap = document.getElementById('owner-panel-rekap');
+    const panelAkun = document.getElementById('owner-panel-akun');
 
     placeholderEl.classList.add('hidden');
     panelRingkasan.classList.add('hidden');
     panelGrafik.classList.add('hidden');
     panelRekap.classList.add('hidden');
+    if (panelAkun) panelAkun.classList.add('hidden');
 
     // Jika belum ada bilah yang ditekan pengguna, tampilkan petunjuk pilih bilah
     if (!selected) {
         placeholderEl.classList.remove('hidden');
+        return;
+    }
+
+    // Manajemen Akun: tidak memakai data laporan
+    if (selected === 'akun') {
+        if (panelAkun) panelAkun.classList.remove('hidden');
+        renderAccountsPanel();
         return;
     }
 

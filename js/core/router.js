@@ -34,7 +34,6 @@ function renderView() {
     if (!hasAnySession || !activeAccount) {
         document.getElementById('view-login').classList.remove('hidden');
         document.getElementById('header-cashier-status').textContent = 'Belum Login';
-        renderEmployeeAccountsList();
         return;
     }
 
@@ -69,6 +68,11 @@ function renderView() {
     tabPemilik.className = state.currentRoleView === 'pemilik'
         ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-amber-900 shadow flex items-center gap-1.5'
         : 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-amber-100 hover:text-white flex items-center gap-1.5';
+
+    // Hak akses: setiap pengguna hanya melihat bilah sesuai perannya
+    tabKasir.classList.toggle('hidden', activeAccount.role !== 'kasir');
+    tabDapur.classList.toggle('hidden', activeAccount.role !== 'dapur');
+    tabPemilik.classList.toggle('hidden', activeAccount.role !== 'pemilik');
 
     const btnChangeTable = document.getElementById('btn-change-table');
 
@@ -111,129 +115,13 @@ function renderView() {
     }
 }
 
+// Tidak ada perpindahan antar peran: pengguna hanya boleh membuka bilah sesuai perannya.
+// (Pembatasan sebenarnya dilakukan di server: RLS + fungsi RPC + Edge Function.)
 function switchRoleView(role) {
-    if (!['kasir', 'dapur', 'pemilik'].includes(role)) return;
-    const hasAnySession = Boolean(state.activeSessions.kasir || state.activeSessions.dapur || state.activeSessions.pemilik);
-    if (!hasAnySession) return;
-
-    // Jika sudah di bilah tersebut dan sudah login pada bilah tersebut
-    if (state.currentRoleView === role && getActiveAccountForRole(role)) {
-        renderView();
+    const me = state.loggedInAccount;
+    if (!me || me.role !== role) {
+        showToast('Anda tidak memiliki akses ke bilah ini.', '⛔');
         return;
     }
-
-    // Cek apakah bilah tujuan sudah memiliki akun yang login bersamaan
-    const targetSession = getActiveAccountForRole(role);
-    if (targetSession) {
-        state.currentRoleView = role;
-        if (role === 'kasir' && !['tables', 'pos', 'receipt'].includes(state.currentKasirStep)) {
-            state.currentKasirStep = 'tables';
-        }
-        const roleLabel = getRoleLabel(role);
-        const roleIcon = role === 'dapur' ? '👨‍🍳' : (role === 'pemilik' ? '👑' : '🧑‍💼');
-        showToast(`Beralih ke bilah ${roleLabel} (${targetSession.name})`, roleIcon);
-        renderView();
-        return;
-    }
-
-    // Jika akun untuk bilah tujuan belum login, minta login sesuai peran bilah tujuan
-    openRoleSwitchModal(role);
-}
-
-function openRoleSwitchModal(targetRole) {
-    state.pendingTargetRole = targetRole;
-    const roleLabel = getRoleLabel(targetRole);
-    const currentLabel = getRoleLabel(state.currentRoleView);
-    const roleIcon = targetRole === 'dapur' ? '👨‍🍳' : (targetRole === 'pemilik' ? '👑' : '🧑‍💼');
-
-    document.getElementById('role-switch-icon').textContent = roleIcon;
-    document.getElementById('role-switch-badge').textContent = `Otorisasi Bilah ${roleLabel}`;
-    document.getElementById('role-switch-title').textContent = `Masuk Akun ${roleLabel}`;
-    document.getElementById('role-switch-desc').innerHTML = `Anda sedang login sebagai <strong>${currentLabel}</strong>. Untuk masuk ke bilah <strong>${roleLabel}</strong>, silakan masuk menggunakan akun terdaftar dengan peran <strong>${roleLabel}</strong>.`;
-    document.getElementById('role-switch-submit-btn').textContent = `Masuk ke Bilah ${roleLabel} ➔`;
-
-    const nameEl = document.getElementById('role-switch-name');
-    const passEl = document.getElementById('role-switch-password');
-    nameEl.value = '';
-    passEl.value = '';
-    passEl.type = 'password';
-
-    const modal = document.getElementById('role-switch-modal');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    setTimeout(() => nameEl.focus(), 50);
-}
-
-function closeRoleSwitchModal() {
-    state.pendingTargetRole = null;
-    const modal = document.getElementById('role-switch-modal');
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-}
-
-//v.1
-/*function submitRoleSwitchLogin() {
-    const targetRole = state.pendingTargetRole;
-    if (!['kasir', 'dapur', 'pemilik'].includes(targetRole)) return;
-
-    const nameInput = document.getElementById('role-switch-name').value.trim();
-    const passwordInput = document.getElementById('role-switch-password').value.trim();
-    const targetLabel = getRoleLabel(targetRole);
-
-    if (!nameInput) {
-        showToast(`Masukkan nama akun ${targetLabel}!`, '⚠️');
-        return;
-    }
-    if (!passwordInput) {
-        showToast('Masukkan password akun!', '⚠️');
-        return;
-    }
-
-    const matchedAccount = state.employeeAccounts.find(
-        acc => acc.name.toLowerCase() === nameInput.toLowerCase() && acc.password === passwordInput
-    );
-
-    if (!matchedAccount) {
-        showToast('Nama atau password tidak sesuai!', '⚠️');
-        return;
-    }
-
-    if (matchedAccount.role !== targetRole) {
-        const actualLabel = getRoleLabel(matchedAccount.role);
-        showToast(`Akun ${matchedAccount.name} terdaftar sebagai ${actualLabel}, bukan ${targetLabel}!`, '⚠️');
-        return;
-    }
-
-    closeRoleSwitchModal();
-    loginWithAccountObject(matchedAccount);
-}
-*/
-
-async function submitRoleSwitchLogin() {
-    const targetRole = state.pendingTargetRole;
-    if (!['kasir', 'dapur', 'pemilik'].includes(targetRole)) return;
-    const nameInput = document.getElementById('role-switch-name').value.trim();
-    const passwordInput = document.getElementById('role-switch-password').value.trim();
-    const targetLabel = getRoleLabel(targetRole);
-    if (!nameInput) { showToast(`Masukkan nama akun ${targetLabel}!`, '⚠️'); return; }
-    if (!passwordInput) { showToast('Masukkan password akun!', '⚠️'); return; }
-
-    const email = nameInput.toLowerCase() + EMAIL_DOMAIN;
-    const probe = supabase.createClient(SUPABASE_URL, SUPABASE_KEY,
-        { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'probe' } });
-    const { data, error } = await probe.auth.signInWithPassword({ email, password: passwordInput });
-    if (error) { showToast('Nama atau password tidak sesuai!', '⚠️'); return; }
-
-    const { data: prof } = await probe.from('profiles').select('id,name,role').eq('id', data.user.id).single();
-    if (!prof || prof.role !== targetRole) {
-        showToast(`Akun ${nameInput} bukan akun ${targetLabel}!`, '⚠️');
-        return;
-    }
-
-    const res = await sb.auth.signInWithPassword({ email, password: passwordInput });
-    if (res.error) { showToast('Gagal masuk: ' + res.error.message, '⚠️'); return; }
-    closeRoleSwitchModal();
-    await refreshAll();
-    subscribeRealtime();
-    loginWithAccountObject(prof);
+    renderView();
 }
